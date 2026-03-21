@@ -52,6 +52,16 @@ public:
     // Unit cube centred at origin
     static Mesh makeCube(const glm::vec3& color = {1,1,1});
 
+    // Board body: 4 sides + bottom (no top) – the physical slab under the board surface
+    // topSize = full board world width, thickness = vertical extent below y=0
+    static Mesh makeBoardBody(float topSize, float thickness = 0.55f,
+                               const glm::vec3& color = {0.38f, 0.22f, 0.07f});
+
+    // Dice cube with per-face UV coordinates pointing into a horizontal atlas
+    // Atlas layout (left→right): face1 face2 face3 face4 face5 face6
+    // Cube face normals: +Y=1, -Y=6, +Z=2, -Z=5, +X=3, -X=4
+    static Mesh makeDiceTextured(float size = 0.38f);
+
     // Dice mesh – cube with rounded corners approximation
     static Mesh makeDice(float size = 0.4f);
 

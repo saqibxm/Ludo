@@ -13,7 +13,7 @@ namespace Ludo {
 struct GameEvents {
     std::function<void(int playerIdx)>          onTurnStart;
     std::function<void(DiceResult)>             onDiceRolled;
-    std::function<void(int playerIdx, int pieceIdx)> onPieceMoved;
+    std::function<void(int playerIdx, int pieceIdx, glm::ivec2 fromGrid, glm::ivec2 toGrid)> onPieceMoved;
     std::function<void(int capturer, int victim)>    onCapture;
     std::function<void(int playerIdx, int rank)>     onPlayerFinished;
     std::function<void()>                       onGameOver;

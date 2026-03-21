@@ -276,10 +276,92 @@ Mesh Mesh::makeCube(const glm::vec3& color) {
     return m;
 }
 
-// ── Dice ───────────────────────────────────────────────────────────────────
+// ── Board body (4 sides + bottom, no top) ─────────────────────────────────
 
-Mesh Mesh::makeDice(float size) {
-    return makeCube({1,1,1});   // textured in Texture.cpp with dot patterns
+Mesh Mesh::makeBoardBody(float topSize, float thickness, const glm::vec3& color) {
+    std::vector<Vertex> verts;
+    std::vector<unsigned int> idx;
+    float h = topSize * 0.5f;
+    float bt = -thickness;  // bottom y-level
+
+    // Helper: add one quad face (4 verts + 2 triangles)
+    auto addFace = [&](glm::vec3 n,
+                       glm::vec3 p0, glm::vec3 p1,
+                       glm::vec3 p2, glm::vec3 p3) {
+        unsigned int b = static_cast<unsigned int>(verts.size());
+        verts.push_back({p0, n, {0.f, 0.f}, color});
+        verts.push_back({p1, n, {1.f, 0.f}, color});
+        verts.push_back({p2, n, {1.f, 1.f}, color});
+        verts.push_back({p3, n, {0.f, 1.f}, color});
+        idx.insert(idx.end(), {b, b+1, b+2,  b, b+2, b+3});
+    };
+
+    // +Z front
+    addFace({0,0, 1}, {-h,bt, h}, { h,bt, h}, { h,0.f, h}, {-h,0.f, h});
+    // -Z back
+    addFace({0,0,-1}, { h,bt,-h}, {-h,bt,-h}, {-h,0.f,-h}, { h,0.f,-h});
+    // +X right
+    addFace({ 1,0,0}, { h,bt, h}, { h,bt,-h}, { h,0.f,-h}, { h,0.f, h});
+    // -X left
+    addFace({-1,0,0}, {-h,bt,-h}, {-h,bt, h}, {-h,0.f, h}, {-h,0.f,-h});
+    // -Y bottom
+    addFace({0,-1,0}, {-h,bt,-h}, { h,bt,-h}, { h,bt, h}, {-h,bt, h});
+
+    Mesh m;
+    m.upload(verts, idx);
+    return m;
+}
+
+// ── Dice with per-face UV atlas mapping ────────────────────────────────────
+
+Mesh Mesh::makeDiceTextured(float size) {
+    float h = size * 0.5f;
+    std::vector<Vertex> verts;
+    std::vector<unsigned int> idx;
+
+    // Atlas: 6 faces side by side – each occupies 1/6 of the horizontal range
+    // Face assignment: +Y=1, -Y=6, +Z=2, -Z=5, +X=3, -X=4
+    const float U = 1.f / 6.f;
+    struct FaceInfo {
+        glm::vec3 n;
+        glm::vec3 c[4];   // CCW corners when viewed from outside
+        float     u0;     // atlas U offset
+    };
+    const glm::vec3 white{1,1,1};
+    FaceInfo faces[6] = {
+        // face 1: +Y (top)
+        {{ 0, 1, 0}, {{-h,h,-h},{h,h,-h},{h,h,h},{-h,h,h}},   0.f * U},
+        // face 6: -Y (bottom)
+        {{ 0,-1, 0}, {{-h,-h,h},{h,-h,h},{h,-h,-h},{-h,-h,-h}}, 5.f * U},
+        // face 2: +Z (front)
+        {{ 0, 0, 1}, {{-h,-h,h},{h,-h,h},{h,h,h},{-h,h,h}},   1.f * U},
+        // face 5: -Z (back)
+        {{ 0, 0,-1}, {{h,-h,-h},{-h,-h,-h},{-h,h,-h},{h,h,-h}}, 4.f * U},
+        // face 3: +X (right)
+        {{ 1, 0, 0}, {{h,-h,h},{h,-h,-h},{h,h,-h},{h,h,h}},   2.f * U},
+        // face 4: -X (left)
+        {{-1, 0, 0}, {{-h,-h,-h},{-h,-h,h},{-h,h,h},{-h,h,-h}}, 3.f * U},
+    };
+
+    glm::vec2 uvTemplate[4] = {{0.f,0.f},{U,0.f},{U,1.f},{0.f,1.f}};
+    for (const auto& f : faces) {
+        unsigned int b = static_cast<unsigned int>(verts.size());
+        for (int i = 0; i < 4; ++i) {
+            glm::vec2 uv = {f.u0 + uvTemplate[i].x, uvTemplate[i].y};
+            verts.push_back({f.c[i], f.n, uv, white});
+        }
+        idx.insert(idx.end(), {b, b+1, b+2,  b, b+2, b+3});
+    }
+
+    Mesh m;
+    m.upload(verts, idx);
+    return m;
+}
+
+// ── Dice (legacy alias) ─────────────────────────────────────────────────
+
+Mesh Mesh::makeDice(float /*size*/) {
+    return makeDiceTextured();
 }
 
 } // namespace Ludo

@@ -114,10 +114,12 @@ bool Game::selectMove(const MoveOption& mo) {
     if (it == m_legalMoves.end()) return false;
 
     bool captured  = it->capture;
+    glm::ivec2 oldPos = m_players[static_cast<size_t>(m_activePlayerIdx)].piece(mo.pieceIndex).gridPos();
     bool extraTurn = GameRules::applyMove(m_players, m_activePlayerIdx, *it, m_rankCounter);
+    glm::ivec2 newPos = m_players[static_cast<size_t>(m_activePlayerIdx)].piece(mo.pieceIndex).gridPos();
 
     if (events.onPieceMoved)
-        events.onPieceMoved(m_activePlayerIdx, mo.pieceIndex);
+        events.onPieceMoved(m_activePlayerIdx, mo.pieceIndex, oldPos, newPos);
 
     if (captured && events.onCapture)
         events.onCapture(m_activePlayerIdx, mo.pieceIndex);

@@ -8,6 +8,7 @@ layout(location = 3) in vec3 aColor;
 uniform mat4 uModel;
 uniform mat4 uView;
 uniform mat4 uProjection;
+uniform mat3 uNormalMat;
 
 out vec2 vUV;
 out vec3 vFragPos;
@@ -17,6 +18,6 @@ void main() {
     vec4 wp  = uModel * vec4(aPos, 1.0);
     vFragPos = wp.xyz;
     vUV      = aUV;
-    vNorm    = aNorm;
+    vNorm    = normalize(uNormalMat * aNorm);
     gl_Position = uProjection * uView * wp;
 }

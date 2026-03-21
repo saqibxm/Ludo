@@ -1,5 +1,7 @@
 #pragma once
 #include "Types.hpp"
+#include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
 #include <random>
 #include <array>
 
@@ -16,11 +18,21 @@ struct DiceResult {
     bool isDouble() const { return mode == DiceMode::PairOfDice && die1 == die2; }
 };
 
-// Visual state for animation
+// Visual state for physics-based dice animation
 struct DiceAnimState {
-    float rollTimer{0.f};    // seconds remaining in roll animation
+    float rollTimer{0.f};        // time remaining in roll animation
+    float rollDuration{1.4f};    // total duration in seconds
     bool  rolling{false};
-    int   displayFace{1};    // face currently shown while rolling
+    int   displayFace{1};        // face shown while rolling (random flicker)
+
+    // Physics-like tumble
+    glm::vec3 rotAxis{1.f, 0.f, 0.f};          // current tumble axis
+    float     angularSpeed{0.f};                 // rad/s (eases to 0)
+    glm::quat currentRot{1.f, 0.f, 0.f, 0.f};  // current orientation
+    glm::quat finalRot  {1.f, 0.f, 0.f, 0.f};  // target orientation (result face up)
+
+    // Bounce
+    float bounceY{0.f};  // vertical offset above rest position
 };
 
 class Dice {

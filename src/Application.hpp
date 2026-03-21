@@ -19,15 +19,12 @@ public:
     Application();
     ~Application();
 
-    // Non-copyable
     Application(const Application&) = delete;
     Application& operator=(const Application&) = delete;
 
-    // Returns false if initialisation failed
     bool init(int width = 1280, int height = 720,
               const std::string& title = "Ludo 3D");
 
-    // Enter the main loop; returns when the window is closed
     void run();
 
 private:
@@ -45,35 +42,41 @@ private:
     void onNewGame();
     void onTogglePause();
 
-    // Pick a piece by clicking on the board (ray-cast into the grid)
-    // Returns true if a valid piece highlight was clicked
     bool pickPiece(double mouseX, double mouseY);
-
-    // Rebuild the highlight list from current legal moves
     void rebuildHighlights();
 
-    // ── Members ───────────────────────────────────────────────────────────────
-    GLFWwindow*                m_window{nullptr};
-    std::unique_ptr<InputManager> m_input;
-    Game                       m_game;
-    Renderer                   m_renderer;
-    GameUI                     m_ui;
-    DebugUI                    m_debugUI;
+    // Returns the ideal camera yaw so the camera faces the given player's side
+    static float playerFacingYaw(PlayerColor c);
 
-    GameConfig                 m_pendingConfig;
-    bool                       m_inMenu{true};
-    bool                       m_paused{false};
-    bool                       m_running{true};
+    // ── Members ───────────────────────────────────────────────────────────────
+    GLFWwindow*                   m_window{nullptr};
+    std::unique_ptr<InputManager> m_input;
+    Game                          m_game;
+    Renderer                      m_renderer;
+    GameUI                        m_ui;
+    DebugUI                       m_debugUI;
+
+    GameConfig                    m_pendingConfig;
+    bool                          m_inMenu{true};
+    bool                          m_paused{false};
+    bool                          m_running{true};
 
     // Piece-move animation
-    float m_animT{0.f};
-    float m_animDuration{0.35f};
+    PieceMoveAnim m_pieceAnim;
+    float         m_animPieceSpeed{2.4f}; // 1/duration in progress-units per second
+
+    // Elapsed time (for shader animations)
+    float m_elapsedTime{0.f};
+
+    // Camera: right-click release reset
+    bool  m_rightWasDown{false};
+    float m_rightReleaseTimer{0.f};
+    static constexpr float CAMERA_RESET_DELAY = 0.55f;  // seconds after release
 
     std::vector<HighlightCell> m_highlights;
-
-    std::string m_saveFile{"ludo_save.json"};
-    std::string m_statusMsg;
-    float       m_statusTimer{0.f};
+    std::string                m_saveFile{"ludo_save.json"};
+    std::string                m_statusMsg;
+    float                      m_statusTimer{0.f};
 };
 
 } // namespace Ludo

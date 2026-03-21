@@ -17,6 +17,16 @@ struct HighlightCell {
     glm::vec4  color;
 };
 
+// Per-piece movement animation state (owned by Application, read by Renderer)
+struct PieceMoveAnim {
+    int        playerIdx{-1};
+    int        pieceIdx{-1};
+    glm::vec3  fromWorld{0.f};
+    glm::vec3  toWorld{0.f};
+    float      progress{1.f};   // 0 = start, 1 = finished
+    bool       active{false};
+};
+
 class Renderer {
 public:
     Renderer() = default;
@@ -30,7 +40,8 @@ public:
     // Main render entry – call every frame
     void render(const Game& game, const Camera& camera,
                 const std::vector<HighlightCell>& highlights,
-                float animT);   // 0-1 piece-move animation progress
+                float elapsedTime,
+                const PieceMoveAnim& pieceAnim);
 
     // Highlight a selected piece
     void setSelectedPiece(int playerIdx, int pieceIdx);
@@ -38,15 +49,22 @@ public:
 
     Camera& camera() { return m_camera; }
 
+    // World-space position for a grid cell (public so Application can use it)
+    static glm::vec3 gridToWorld(glm::ivec2 gp);
+
+    // Y level at which pieces are rendered (public for Application to read)
+    static constexpr float PIECE_Y   = 0.05f;
+    static constexpr float CELL_SIZE = 1.3f;
+
 private:
     // Sub-renderers
-    void renderBoard(const Camera& cam);
-    void renderPieces(const Game& game, const Camera& cam, float animT);
-    void renderHighlights(const std::vector<HighlightCell>& hl, const Camera& cam);
-    void renderDice(const Game& game, const Camera& cam);
-
-    // Convert grid (row,col) → world space XZ centre
-    static glm::vec3 gridToWorld(glm::ivec2 gp);
+    void renderBoard(const Camera& cam, const glm::vec3& camPos);
+    void renderPieces(const Game& game, const Camera& cam,
+                      const glm::vec3& camPos, float elapsedTime,
+                      const PieceMoveAnim& anim);
+    void renderHighlights(const std::vector<HighlightCell>& hl,
+                          const Camera& cam, float elapsedTime);
+    void renderDice(const Game& game, const Camera& cam, const glm::vec3& camPos);
 
     // Load shaders either from files or fallback to embedded source
     bool loadShaders(const std::string& dir);
@@ -56,16 +74,17 @@ private:
 
     Shader  m_boardShader;
     Shader  m_pieceShader;
-    Shader  m_flatShader;    // for highlights / UI quads
+    Shader  m_flatShader;
 
-    // Board geometry: one big quad + per-tile overlays drawn via instancing
-    Mesh    m_boardMesh;
+    // Board: top surface (textured) + body (lit solid, wood colour)
+    Mesh    m_boardMesh;     // flat quad at y=0
+    Mesh    m_boardBodyMesh; // sides + bottom slab
     Texture m_boardTex;
 
-    // Shared piece token mesh (all players reuse the same mesh, tinted by colour)
+    // Shared piece token mesh
     Mesh    m_pieceMesh;
 
-    // Dice mesh + texture atlas
+    // Dice
     Mesh    m_diceMesh;
     Texture m_diceTex;
 
@@ -77,10 +96,6 @@ private:
     int m_selectedPiece{-1};
 
     Camera m_camera;
-
-    // World-space scale: one grid cell = CELL_SIZE world units
-    static constexpr float CELL_SIZE = 1.3f;
-    static constexpr float PIECE_Y   = 0.05f;
 };
 
 } // namespace Ludo
